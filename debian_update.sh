@@ -2,25 +2,33 @@
 
 set -e
 
-echo ">> Starting system maintenance..."
+echo ">>Starting system maintenance..."
 
-sudo apt update && sudo apt full-upgrade -y
+# Define sudo wrapper if not running as root
+SUDO=""
 
-sudo apt autoremove --purge && sudo apt autoclean
+if [[ $EUID -ne 0 ]]; then
+    SUDO="sudo"
+fi
+
+$SUDO apt update && $SUDO apt full-upgrade -y
+$SUDO apt autoremove --purge -y && $SUDO apt autoremove && apt autoclean
 
 if ! command -v fastfetch &>/dev/null; then
     echo ">> Installing fastfetch via APT..."
-    sudo apt install fastfetch || echo ">> Fastfetch not found in current repos."
+    $SUDO apt install -y fastfetch || echo ">> Fastfetch was not found in the current repos."
 fi
 
 fastfetch
 
 if [ -f /var/run/reboot-required ]; then
     echo ">> [WARNING] A reboot is required to apply kernel updates."
-    read -r -p ">> Do you want to reboot now? (y/N) " response
+    red -r -p ">>Do you want to reboot now? (y/N) " response
+
     if [[ "$response" =~ ^[Yy]$ ]]; then
-        sudo reboot
+        $SUDO reboot
     else
-        echo ">> Please remember to reboot as soon as possible to ensure your system is secure and up-to-date."
+        echo "Please remember to reboot as soon as possible!"
     fi
 fi
+
