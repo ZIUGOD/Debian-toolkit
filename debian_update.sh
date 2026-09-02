@@ -12,7 +12,7 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 $SUDO apt update && $SUDO apt full-upgrade -y
-$SUDO apt autoremove --purge -y && $SUDO apt autoremove && apt autoclean
+$SUDO apt autoremove --purge -y && $SUDO apt autoremove && $SUDO apt autoclean
 
 if ! command -v fastfetch &>/dev/null; then
     echo ">> Installing fastfetch via APT..."
@@ -31,4 +31,3 @@ if [ -f /var/run/reboot-required ]; then
         echo "Please remember to reboot as soon as possible!"
     fi
 fi
-
