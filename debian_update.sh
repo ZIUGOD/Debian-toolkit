@@ -1,33 +1,40 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-echo ">>Starting system maintenance..."
+echo ">> Starting system maintenance..."
 
-# Define sudo wrapper if not running as root
+# Use sudo only when not running as root
 SUDO=""
-
 if [[ $EUID -ne 0 ]]; then
     SUDO="sudo"
 fi
 
-$SUDO apt update && $SUDO apt full-upgrade -y
-$SUDO apt autoremove --purge -y && $SUDO apt autoremove && $SUDO apt autoclean
+$SUDO apt-get update
+$SUDO apt-get full-upgrade -y
+$SUDO apt-get autoremove --purge -y
+$SUDO apt-get autoclean
 
+# fastfetch is cosmetic: a failure here must never abort the maintenance
 if ! command -v fastfetch &>/dev/null; then
     echo ">> Installing fastfetch via APT..."
-    $SUDO apt install -y fastfetch || echo ">> Fastfetch was not found in the current repos."
+    $SUDO apt-get install -y fastfetch || echo ">> fastfetch was not found in the current repos."
 fi
 
-fastfetch
+if command -v fastfetch &>/dev/null; then
+    fastfetch
+fi
 
-if [ -f /var/run/reboot-required ]; then
+if [[ -f /var/run/reboot-required ]]; then
     echo ">> [WARNING] A reboot is required to apply kernel updates."
-    red -r -p ">>Do you want to reboot now? (y/N) " response
 
-    if [[ "$response" =~ ^[Yy]$ ]]; then
-        $SUDO reboot
-    else
-        echo "Please remember to reboot as soon as possible!"
+    # Only prompt when attached to a terminal (safe for cron/CI)
+    if [[ -t 0 ]]; then
+        read -r -p ">> Do you want to reboot now? (y/N) " response
+        if [[ "${response:-}" =~ ^[Yy]$ ]]; then
+            $SUDO reboot
+        else
+            echo ">> Please remember to reboot as soon as possible!"
+        fi
     fi
 fi
